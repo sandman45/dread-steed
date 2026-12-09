@@ -64,7 +64,9 @@ function Pool( _config, _callbacksConfig ) {
   if( _config ){
     config = _config;
     silent = config.silent || false;
-    ee.setMaxListeners( config.maxEventListeners );
+    if( typeof config.maxEventListeners === 'number' ){
+      ee.setMaxListeners( config.maxEventListeners );
+    }
     maxConnDuration = config.maxConnDuration;
     maxRetries = config.maxRetries;
     errorTypes = config.errorTypes;
@@ -121,9 +123,6 @@ function battlecry (status) {
  */
 ee.on('sales-force-logged-in', function(){
   battlecry('[ DREADSTEED CONN POOL - Create Connection ] Salesforce Connection Ready');
-  ee.removeListener('sales-force-logged-in', function(){
-    battlecry('[ DREADSTEED CONN POOL - Connection Ready ] ');
-  });
 });
 
 /**
@@ -172,24 +171,21 @@ function connectionLogin(switchApiUser) {
   battlecry('[ DREADSTEED CONN POOL - Create Connection ] Creating Salesforce Connection');
   //need to be able to swap out user apis
   if(switchApiUser){
-    apiCounter++;
-    if( apiCounter > apiUsers.length ){
-      apiCounter = 0;
-    }
     battlecry('[ DREADSTEED CONN POOL - Switching Api User ] From: ' + currentApiUser.Username);
+    apiCounter = ( apiCounter + 1 ) % apiUsers.length;
     currentApiUser = apiUsers[apiCounter];
     battlecry('[ DREADSTEED CONN POOL - Switching Api User ] To: ' + currentApiUser.Username);
   }else{
-    currentApiUser = apiUsers[0];
+    //stay on the current api user; only a switch moves us to the next one
+    currentApiUser = apiUsers[apiCounter];
     battlecry('[ DREADSTEED CONN POOL - Api User ] : ' + currentApiUser.Username);
   }
 
   conn = new jsforce.Connection({
-    loginUrl: currentApiUser.Endpoint,
-    accessToken: currentApiUser.SecurityToken
+    loginUrl: currentApiUser.Endpoint
   });
 
-  conn.login( currentApiUser.Username, currentApiUser.Password + currentApiUser.SecurityToken, function ( err ) {
+  conn.login( currentApiUser.Username, ( currentApiUser.Password || '' ) + ( currentApiUser.SecurityToken || '' ), function ( err ) {
     if ( err ) {
       checkConn = false;
       conn = null;
@@ -282,17 +278,13 @@ function checkConnection( request ) {
     /**
      * event listener for the specified sales-force-reconnect-*UUID*
      */
-    ee.on('sales-force-reconnect-'+request.uuid, function( obj ){
+    ee.once('sales-force-reconnect-'+request.uuid, function( obj ){
       if(!obj.loggedIn){
         battlecry('[ DREADSTEED CONN POOL - ERROR ] Cannot process request ' + request.uuid + ' : ' + obj.uuid + ', logged in:' + obj.loggedIn);
         //TODO: return true which would retry the connection?
       }else{
         battlecry('[ DREADSTEED CONN POOL - Connection Re-Established ] Processing request ' + request.uuid + ' : ' + obj.uuid + ', logged in:' + obj.loggedIn);
       }
-
-      ee.removeListener('sales-force-reconnect-'+request.uuid, function(){
-        battlecry('[ DREADSTEED CONN POOL EVENTS] Remove Listener : ' + request.uuid + ' ');
-      });
 
       d.resolve(false);
 
@@ -357,17 +349,17 @@ function deathRattle( err, queryObj, retryCount, switchApiUser ){
     //redo the connection
     return connectionLogin(switchApiUser).then(function(){
       if(queryObj.query){
-        return reRunQuery( queryObj.query ).then(success()).catch(error());
+        return reRunQuery( queryObj.query ).then(success, error);
       }else if(queryObj.updateObj){
-        return reRunUpdate( queryObj.name, queryObj.updateObj ).then(success()).catch(error());
+        return reRunUpdate( queryObj.name, queryObj.updateObj ).then(success, error);
       }else if(queryObj.createObj){
-        return reRunCreate( queryObj.name, queryObj.createObj ).then(success()).catch(error());
+        return reRunCreate( queryObj.name, queryObj.createObj ).then(success, error);
       }else if(queryObj.deleteObj){
-        return reRunDelete( queryObj.name, queryObj.deleteObj ).then(success()).catch(error());
+        return reRunDelete( queryObj.name, queryObj.deleteObj ).then(success, error);
       }
     }).catch(function( err ){
       retryCount++;
-      return deathRattle( err, queryObj, retryCount );
+      return deathRattle( err, queryObj, retryCount, switchApiUser );
     });
   }else {
     battlecry('[ DREADSTEED CONN POOL - ERROR ] No Error or Max Retry Exceeded');
