@@ -1,10 +1,13 @@
 {
   "name": "dread-steed",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Module that helps handle a salesforce connection and all the fun mess that comes with salesforce",
-  "main": "dread-steed.js",
+  "main": "index.js",
+  "files": [
+    "index.js"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -17,17 +20,14 @@
     "helper"
   ],
   "author": "Matthew W. Sanders <msanders45@gmail.com> (http://mattsanders.org/)",
-  "contributors": ["Jess Haddow"],
+  "contributors": [
+    "Jess Haddow"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/sandman45/dread-steed/issues"
   },
   "homepage": "https://github.com/sandman45/dread-steed",
-  "devDependencies": {
-    "chai": "3.4.1",
-    "mocha": "2.3.4",
-    "sinon": "1.17.4"
-  },
   "dependencies": {
     "bluebird": "3.1.1",
     "jsforce": "1.5.0",
