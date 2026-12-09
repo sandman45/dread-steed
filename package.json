@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/sandman45/dread-steed.git"
+    "url": "git+https://github.com/sandman45/dread-steed.git"
   },
   "keywords": [
     "salesforce",

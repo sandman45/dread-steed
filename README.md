@@ -180,7 +180,10 @@ Tests use Node's built-in test runner (Node 18+) and a fake jsforce connection, 
 2. Merge the PR into `master`.
 3. Create a GitHub Release whose tag is the bare version (e.g. `0.1.2`, no `v`), targeting `master`.
 4. Publishing the release runs `.github/workflows/publish.yml`, which checks the tag matches package.json,
-   runs the tests and publishes to npm with trusted publishing.
+   runs the tests and stages the version on npm with trusted publishing (`npm stage publish`).
+5. Approve the staged version: npmjs.com → dread-steed → Staged Packages → Approve, or
+   `npm stage approve <stage-id>` (find the id with `npm stage list dread-steed`). Approval asks for 2FA.
+   The version isn't installable until it's approved.
 
 ## Release History
 * 0.0.1 Initial release
